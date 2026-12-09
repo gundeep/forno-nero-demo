@@ -10,14 +10,15 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/playfair-display-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/archivo-latin-wdth-normal.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="builder.css">
 </head>
 <body>
 <div class="loadbar" id="loadbar"><i></i></div>
 
 <header class="nav">
   <a class="logo" href="#top">FORNO<span>·</span>NERO</a>
-  <nav><a href="#story">The build</a><a href="#menu">Menu</a><a href="#visit">Visit</a></nav>
-  <a class="pill" href="#menu">Order now</a>
+  <nav><a href="#story">The build</a><a href="#menu">Menu</a><a href="#build">Build yours</a><a href="#visit">Visit</a></nav>
+  <a class="pill" href="#build"><span class="pd">Order now</span><span class="pm">Build yours</span></a>
 </header>
 
 <main id="top">
@@ -93,7 +94,7 @@
       <h3 id="mName">Margherita</h3>
       <p class="script" id="mScript">the classic</p>
       <p class="body" id="mDesc">San Marzano, fior di latte, basil, olive oil.</p>
-      <div class="mbuy"><span id="mPrice">€11</span><a class="pill solid" href="#visit">Order now</a></div>
+      <div class="mbuy"><span id="mPrice">€11.50</span><a class="pill solid" href="#build" id="mOrder">Order now</a></div>
     </div>
     <div class="marrows">
       <button id="prev" aria-label="Previous pizza">←</button><button id="next" aria-label="Next pizza">→</button>
@@ -102,6 +103,53 @@
       <button aria-label="Margherita"></button><button aria-label="Diavola"></button><button aria-label="Funghi"></button><button aria-label="Quattro Formaggi"></button><button aria-label="Nduja and honey"></button>
     </nav>
     <p class="brandword" aria-hidden="true">FORNO NERO</p>
+  </div>
+</section>
+
+<!-- ================= BUILD YOUR OWN ================= -->
+<section class="build" id="build" aria-label="Build your own pizza">
+  <div class="grain" aria-hidden="true"></div>
+  <div class="bgrid">
+    <div class="bleft">
+      <div class="bsticky">
+        <div class="bscale" id="bscale">
+          <div class="bpie" id="bpie" role="img" aria-label="Your pizza, topping by topping" aria-live="polite">
+            <div class="shadowp" aria-hidden="true"></div>
+            <img class="bbase" id="bbase" src="builder/base.webp" alt="" width="900" height="900" decoding="async">
+            <div class="layers" id="layers"></div>
+            <svg class="drz" id="drz" viewBox="0 0 100 100" aria-hidden="true"></svg>
+          </div>
+        </div>
+        <div class="bsum" id="bsum">
+          <ul class="slist" id="slist" data-lenis-prevent></ul>
+          <div class="trow"><span>Total</span><strong id="total" aria-live="polite">€9.00</strong></div>
+          <button class="pill buy" id="buy">Buy this pizza</button>
+          <p class="fine">Demo checkout · no real payment</p>
+        </div>
+      </div>
+    </div>
+    <div class="bright">
+      <p class="label">Build yours · 07</p>
+      <h2>Your pizza,<br><em>your way.</em></h2>
+      <p class="script">a modo tuo</p>
+      <p class="body">Start from our plain base — San Marzano, fior di latte, 48-hour dough — and add what you like. Tap a topping and watch it land.</p>
+      <div class="bopts">
+        <div class="seg" role="group" aria-label="Size" id="sizeSeg">
+          <button type="button" data-size="30" aria-pressed="true">30 cm</button>
+          <button type="button" data-size="35" aria-pressed="false">35 cm<small>+€3</small></button>
+        </div>
+        <button type="button" class="lnk" id="clear">Clear toppings</button>
+      </div>
+      <p class="preset" id="preset" aria-live="polite">Base pizza €9 · every topping is priced below.</p>
+      <div id="groups"></div>
+      <div class="bsum2" id="bsum2">
+        <p class="label">Your order</p>
+        <ul class="slist" id="slist2"></ul>
+        <div class="trow"><span>Total</span><strong id="total2">€9.00</strong></div>
+        <button class="pill solid buy2 buy" type="button" data-buy>Buy this pizza</button>
+        <p class="fine" style="margin-top:8px;font-size:11px;opacity:.55;text-align:center">Demo checkout · no real payment</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -126,9 +174,40 @@
 </section>
 </main>
 
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" aria-hidden="true">
+  <div class="mbox" id="mbox">
+    <div class="demobanner">Demo only · no real payment · nothing is charged or sent</div>
+    <button class="mx" id="mx" aria-label="Close checkout">×</button>
+    <form class="in" id="cform" novalidate>
+      <h4 id="mTitle">Almost <em>there.</em></h4>
+      <p class="s">This is a concept checkout. Nothing is charged, no card is asked for and your details never leave this page.</p>
+      <div class="mini"><ul class="slist" id="slist3"></ul><div class="trow"><span>Total</span><strong id="total3">€9.00</strong></div></div>
+      <label class="fld"><span>Your name</span><input id="fname" autocomplete="off" maxlength="40" placeholder="e.g. Giulia"></label>
+      <div class="fld"><span>How would you like it?</span>
+        <div class="seg" role="group" aria-label="Pickup or delivery" id="modeSeg"><button type="button" data-mode="pickup" aria-pressed="true">Pickup</button><button type="button" data-mode="delivery" aria-pressed="false">Delivery <small>+€2.50</small></button></div>
+      </div>
+      <label class="fld" id="addrWrap" hidden><span>Delivery address</span><input id="faddr" autocomplete="off" maxlength="60" placeholder="Any made-up address"></label>
+      <p class="err" id="ferr" role="alert"></p>
+      <button class="pill go" type="submit" id="place">Place order</button>
+      <p class="nopay">Demo · no real payment is taken.</p>
+    </form>
+    <div class="in done" id="cdone" hidden>
+      <svg class="oven" id="oven" viewBox="0 0 300 200" aria-hidden="true"></svg>
+      <p class="status" id="status" aria-live="polite">Into the oven…</p>
+      <p class="ordno" id="ordno">FN-0000</p>
+      <p class="s" id="doneMsg"></p>
+      <p class="s" style="margin-top:10px;font-size:11.5px;opacity:.6">This was a demo: no order was placed and nothing was charged.</p>
+      <button class="pill again" id="again" type="button">Build another</button>
+    </div>
+  </div>
+</div>
+
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
 <script src="app.js"></script>
+<script src="builder/sprites.js"></script>
+<script src="builder.js"></script>
 </body>
 </html>

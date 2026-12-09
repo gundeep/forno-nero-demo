@@ -78,6 +78,7 @@
     lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9, smoothWheel: true });
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
+    window.__lenis = lenis;
   }
   const scrollTo = (y, d = 1.4) => lenis ? lenis.scrollTo(y, { duration: d }) : scrollTo2(y);
   const scrollTo2 = y => window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
@@ -141,11 +142,11 @@
 
   /* ---------- menu carousel ---------- */
   const MENU = [
-    { n: 'Margherita', s: 'the classic', d: 'San Marzano, fior di latte, basil, olive oil.', p: '€11', bg: '#E9A493', ink: '#2A0F0A' },
-    { n: 'Diavola', s: 'a little danger', d: 'Spicy salami, Calabrian chilli, fior di latte, chilli oil.', p: '€14', bg: '#8E2219', ink: '#F6E7D8' },
-    { n: 'Funghi', s: 'from the woods', d: 'Porcini and chestnut mushrooms, fior di latte, thyme, black pepper.', p: '€14', bg: '#B7A48A', ink: '#231A12' },
-    { n: 'Quattro Formaggi', s: 'four, melted', d: 'Fior di latte, gorgonzola, fontina, Parmigiano, walnuts.', p: '€15', bg: '#EDCB78', ink: '#2A1B08' },
-    { n: 'Nduja & Honey', s: 'sweet heat', d: 'Spreadable nduja, wildflower honey, burrata, oregano.', p: '€16', bg: '#D46A2A', ink: '#FFF1E2' },
+    { n: 'Margherita', s: 'the classic', d: 'San Marzano, fior di latte, basil, olive oil.', p: '€11.50', bg: '#E9A493', ink: '#2A0F0A' },
+    { n: 'Diavola', s: 'a little danger', d: 'Spicy salami, Calabrian chilli, fior di latte, chilli oil.', p: '€12.00', bg: '#8E2219', ink: '#F6E7D8' },
+    { n: 'Funghi', s: 'from the woods', d: 'Porcini and chestnut mushrooms, fior di latte, thyme, black pepper.', p: '€12.50', bg: '#B7A48A', ink: '#231A12' },
+    { n: 'Quattro Formaggi', s: 'four, melted', d: 'Fior di latte, gorgonzola, fontina, Parmigiano, walnuts.', p: '€14.00', bg: '#EDCB78', ink: '#2A1B08' },
+    { n: 'Nduja & Honey', s: 'sweet heat', d: 'Spreadable nduja, wildflower honey, burrata, oregano.', p: '€15.50', bg: '#D46A2A', ink: '#FFF1E2' },
   ].map(m => ({ ...m, BG: hex(m.bg), INK: hex(m.ink) }));
   const M = MENU.length, menu = $('#menu'), mstage = $('#mstage'), wheel = $('#wheel');
   const pzs = $$('.pz'), pimgs = pzs.map(z => z.querySelector('img')), mdots = $$('#menuDots button');
@@ -201,7 +202,7 @@
   }
 
   /* ---------- main loop ---------- */
-  const visit = $('#visit'), cream = hex('#F4EDE1'), dark = hex('#16110E');
+  const buildEl = $('#build'), visit = $('#visit'), cream = hex('#F4EDE1'), dark = hex('#16110E');
   let mcol = null;
   gsap.ticker.add(() => {
     const k = reduce ? 1 : 0.16;
@@ -216,6 +217,9 @@
     // nav colour follows whatever is under it
     let ink = inkStory, bg = bgStory;
     if (menuR.top < 40 && menuR.bottom > 40 && mcol) { ink = mcol.ink; bg = mcol.bg; }
+    const bR = buildEl.getBoundingClientRect();
+    const inB = bR.top < 40 && bR.bottom > 40; if (inB) { ink = hex('#1d1410'); bg = cream; }
+    document.body.classList.toggle('nb', inB);
     if (visit.getBoundingClientRect().top < 40) { ink = cream; bg = dark; }
     root.style.setProperty('--live', rgb(ink)); root.style.setProperty('--live-bg', rgb(bg));
   });
