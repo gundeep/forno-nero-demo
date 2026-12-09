@@ -1,6 +1,9 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const SP = window.SPRITES || {};
+  const BK = window.BAKED || {};
+  /* baked pieces: [index, w, h] in board px (782 = board). Each piece = core + halo (contact shadow / grease / melt ring baked from the photo) */
+  const SP = {}; Object.keys(BK).forEach(k => { SP[k] = BK[k].map(p => [k + p[0], p[1], p[2], Math.max(p[1], p[2])]); });
+  const SC = { pepperoni: .86, burrata: .78, gorgonzola: .9, parmesan: .9, mozz: .8, prosciutto: .8, olive: .9, chilli: .85 };
   const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const BASE = 900, SIZE_UP = 300, DELIVERY = 250, DIAM = 782;           // cents, cents, cents, board px
   const CX = 51.1, CY = 52.1;                                              // pizza centre, % of the board image
@@ -71,7 +74,7 @@
         let d = 9; for (const p of out) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
         if (d > bd) { bd = d; best = { x, y }; }
       }
-      out.push({ x: best.x, y: best.y, rot: r() * 360, sc: .92 + r() * .16, s: order[i % sp.length], dl: r() });
+      out.push({ x: best.x, y: best.y, rot: (r() - .5) * 16, sc: .92 + r() * .16, s: order[i % sp.length], dl: r() });
     }
     return layouts[it.id] = out;
   }
@@ -86,7 +89,7 @@
     const box = $('.items', sec);
     g.items.forEach(it => {
       const el = document.createElement('div'); el.className = 'it' + (it.max === 1 ? ' solo' : ''); el.dataset.id = it.id;
-      const ico = it.drizzle ? `<span class="ico" style="color:${it.drizzle === 'honey' ? '#B97806' : '#7C8A1A'}">${DROP_SVG}</span>` : `<span class="ico"><img alt="" loading="lazy" src="builder/t/${SP[it.id][0][0]}"></span>`;
+      const ico = it.drizzle ? `<span class="ico" style="color:${it.drizzle === 'honey' ? '#B97806' : '#7C8A1A'}">${DROP_SVG}</span>` : `<span class="ico"><img alt="" loading="lazy" src="builder/b/${SP[it.id][0][0]}.webp"></span>`;
       el.innerHTML = `<button type="button" class="itmain" aria-pressed="false" aria-label="${it.name}, ${eur(it.p)}">${ico}<span><span class="nm">${it.name}</span><span class="pr">+${eur(it.p)}${it.max > 1 ? ' · up to ' + it.max : ''}</span></span></button>` +
         (it.max > 1 ? `<div class="stp"><button type="button" class="dec" aria-label="Less ${it.name}">−</button><span class="q">0</span><button type="button" class="inc" aria-label="More ${it.name}">+</button></div>` : '<span class="chk" aria-hidden="true">✓</span>');
       box.appendChild(el);
@@ -101,23 +104,32 @@
   function spawnUnit(it, u, delay = 0) {
     const L = layout(it), sp = SP[it.id], els = [];
     const D = scaleEl.getBoundingClientRect().width || 400;
+    const k = SC[it.id] || .9;
     for (let i = 0; i < it.n; i++) {
       const p = L[u * it.n + i], s = sp[p.s];
-      const im = new Image(); im.alt = ''; im.src = 'builder/t/' + s[0]; im.decoding = 'async'; im.draggable = false;
-      const w = s[1] / DIAM * 100 * p.sc;
-      im.style.cssText = `left:${pct(CX + p.x * 100)};top:${pct(CY + p.y * 100)};width:${w}%;z-index:${it.z * 10 + (u)}`;
-      layers.appendChild(im);
-      gsap.set(im, { xPercent: -50, yPercent: -50, rotation: p.rot, opacity: 0 });
-      els.push(im);
-      if (reduce) { gsap.set(im, { opacity: 1 }); continue; }
+      const w = s[1] / DIAM * 100 * p.sc * k;
+      const pos = `left:${pct(CX + p.x * 100)};top:${pct(CY + p.y * 100)};width:${w}%;`;
+      const mk = (src, z, cls) => { const im = new Image(); im.alt = ''; im.src = src; im.decoding = 'async'; im.draggable = false; im.className = cls; im.style.cssText = pos + 'z-index:' + z; layers.appendChild(im); gsap.set(im, { xPercent: -50, yPercent: -50, rotation: p.rot, opacity: 0 }); return im; };
+      const halo = mk('builder/b/' + s[0] + 'h.webp', it.z * 10 + u, 'halo');   // baked contact shadow + melt ring
+      const im = mk('builder/b/' + s[0] + '.webp', it.z * 10 + u + 1, 'core');
+      im._halo = halo; els.push(im);
+      if (reduce) { gsap.set([im, halo], { opacity: 1 }); continue; }
       const fine = (it.id === 'parmesan' || it.id === 'chilli' || it.id === 'olive');
       const lift = D * (fine ? .22 : .34), dly = delay + p.dl * (.16 + it.n * .018);
       const soft = it.id === 'basil' || it.id === 'rocket' || it.id === 'prosciutto';
+      const fall = soft ? .78 : .46;
       const tl = gsap.timeline({ delay: dly });
-      tl.fromTo(im, { y: -lift, x: (p.x > 0 ? 1 : -1) * D * .03, scale: soft ? 1.35 : 1.6, opacity: 0, rotation: p.rot + (soft ? 70 : 35) * (p.dl > .5 ? 1 : -1) },
-        { y: 0, x: 0, scale: 1, opacity: 1, rotation: p.rot, duration: soft ? .78 : .46, ease: soft ? 'power2.out' : 'power2.in' })
+      // 1) drop in as a sprite, slightly bright & crisp (it's "cold" and in the air)
+      tl.fromTo(im, { y: -lift, x: (p.x > 0 ? 1 : -1) * D * .03, scale: soft ? 1.35 : 1.6, opacity: 0, rotation: p.rot + (soft ? 40 : 22) * (p.dl > .5 ? 1 : -1) },
+        { y: 0, x: 0, scale: 1, opacity: 1, rotation: p.rot, duration: fall, ease: soft ? 'power2.out' : 'power2.in' })
+      // its shadow closes in under it while it falls
+        .fromTo(halo, { opacity: 0, scale: 1.25, x: D * .012, y: D * .02 }, { opacity: .55, scale: 1.04, x: 0, y: 0, duration: fall, ease: soft ? 'power2.out' : 'power2.in' }, 0)
         .to(im, { scale: soft ? .97 : .9, duration: .08, ease: 'power1.out' })
-        .to(im, { scale: 1, duration: .6, ease: 'elastic.out(1,.42)' });
+        .to(im, { scale: 1, duration: .6, ease: 'elastic.out(1,.42)' })
+      // 2) settle & melt (~300ms): baked halo fades fully in, sprite loses its "pasted" brightness
+        .to(halo, { opacity: 1, scale: 1, duration: .32, ease: 'power1.out' }, fall)
+        ;
+      if (!small) tl.fromTo(im, { filter: 'brightness(1.1) saturate(1.06)' }, { filter: 'brightness(1) saturate(1)', duration: .32, ease: 'power1.out', clearProps: 'filter', immediateRender: false }, fall);
       im._tl = tl;
     }
     return els;
@@ -125,60 +137,24 @@
   function dropUnit(els, done) {
     els.forEach((im, i) => {
       if (im._tl) im._tl.kill();
-      if (reduce) { im.remove(); return; }
-      gsap.to(im, { y: -scaleEl.getBoundingClientRect().width * .2, scale: 1.35, opacity: 0, rotation: '+=' + (i % 2 ? 40 : -40), duration: .34, delay: i * .018, ease: 'power2.in', onComplete: () => im.remove() });
+      const h = im._halo;
+      if (reduce) { im.remove(); h && h.remove(); return; }
+      if (h) gsap.to(h, { opacity: 0, duration: .18, delay: i * .018, onComplete: () => h.remove() });
+      gsap.to(im, { y: -scaleEl.getBoundingClientRect().width * .2, scale: 1.35, opacity: 0, rotation: '+=' + (i % 2 ? 30 : -30), duration: .34, delay: i * .018, ease: 'power2.in', onComplete: () => im.remove() });
     });
   }
 
-  /* drizzle: seeded serpentine path, drawn on with stroke-dashoffset */
+  /* drizzle: baked overlay (honey / oil extracted from a photo edit of this exact base), revealed with a pour-wipe */
   const NS = 'http://www.w3.org/2000/svg';
-  function drizzlePath(seed) {
-    const r = rng(seed), cx = CX, cy = CY, R = 30, rows = 6; let d = '', dir = 1;
-    const pts = []; let y = -R * .8; const dy = (R * 1.6) / (rows - 1);
-    for (let k = 0; k < rows; k++) { const yy = y + (r() - .5) * dy * .35, hw = Math.sqrt(Math.max(0, R * R - yy * yy)) + 4; pts.push([yy, hw * (.8 + r() * .25), hw * (.8 + r() * .25)]); y += dy; }
-    const ang = (-28 + (r() - .5) * 10) * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
-    const T = (x, yv) => `${(cx + x * ca - yv * sa).toFixed(2)},${(cy + x * sa + yv * ca).toFixed(2)}`;
-    pts.forEach(([yy, hl, hr], k) => {
-      const [x1, x2] = dir > 0 ? [-hl, hr] : [hr, -hl], len = x2 - x1, sg = Math.sign(len), nseg = Math.max(4, Math.round(Math.abs(len) / (9 + r() * 4))), s = len / nseg;
-      let sgn = r() < .5 ? 1 : -1;
-      if (k === 0) d += 'M' + T(x1, yy);
-      else d += ' L' + T(x1, yy);
-      for (let q = 0; q < nseg; q++) { const A = (2.4 + r() * 2.6) * sgn; sgn = -sgn; d += ` Q${T(x1 + s * q + s / 2, yy + A)} ${T(x1 + s * (q + 1), yy + (r() - .5) * .8)}`; }
-      if (k < rows - 1) { const ex = (dir > 0 ? 1 : -1) * (6 + r() * 3), yn = pts[k + 1][0]; d += ` C${T(x2 + ex, yy)} ${T(x2 + ex, yn)} ${T(x2 + (r() - .5) * 3, yn)}`; }
-      dir *= -1;
-    });
-    return d;
-  }
+  const small = matchMedia('(max-width:720px)').matches;
   const dz = {};
-  function buildDrizzle(kind) {
-    if (dz[kind]) return dz[kind];
-    const g = document.createElementNS(NS, 'g'); g.setAttribute('clip-path', 'url(#dclip)');
-    const d = drizzlePath(kind === 'honey' ? 7 : 19);
-    const spec = kind === 'honey'
-      ? [['#3a1c00', 1.9, .34, .8, .75, 'url(#dblur)'], ['#B5600A', 1.5, .96, 0, 0], ['#E58C14', .95, .95, -.12, -.16], ['#FFD582', .3, .85, -.38, -.42]]
-      : [['#3a2c00', 1.7, .14, .8, .7, 'url(#dblur)'], ['#C9B93A', 1.25, .5, 0, 0], ['#FFFBD9', .38, .7, -.3, -.35]];
-    const paths = spec.map(([col, w, o, dx, dy, f]) => {
-      const p = document.createElementNS(NS, 'path');
-      p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', col); p.setAttribute('stroke-width', w);
-      p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('opacity', o);
-      p.setAttribute('pathLength', 1); p.setAttribute('transform', `translate(${dx} ${dy})`); if (f) p.setAttribute('filter', f);
-      g.appendChild(p); return p;
-    });
-    g.style.zIndex = 60;
-    drz.appendChild(g);
-    return dz[kind] = { g, paths, on: false };
-  }
-  function ensureDefs() {
-    if ($('#dclip')) return;
-    drz.innerHTML = '<defs><clipPath id="dclip"><circle cx="' + CX + '" cy="' + CY + '" r="28.8"/></clipPath><filter id="dblur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".45"/></filter></defs>';
-  }
   function setDrizzle(kind, on) {
-    ensureDefs(); const z = buildDrizzle(kind); if (z.on === on) return; z.on = on;
-    gsap.killTweensOf(z.paths);
-    z.paths.forEach(p => { p.style.strokeDasharray = '1 1'; });
-    if (reduce) { z.paths.forEach(p => { p.style.strokeDashoffset = on ? 0 : 1; }); return; }
-    if (on) gsap.fromTo(z.paths, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.5, ease: 'power1.inOut', stagger: .03 });
-    else gsap.to(z.paths, { strokeDashoffset: 1, duration: .7, ease: 'power2.in' });
+    let z = dz[kind];
+    if (!z) { const im = new Image(); im.alt = ''; im.className = 'dzl'; im.src = 'builder/b/' + kind + (small ? '-m' : '') + '.webp'; im.decoding = 'async'; im.draggable = false; layers.appendChild(im); z = dz[kind] = { im, on: false }; gsap.set(im, { opacity: 0 }); }
+    if (z.on === on) return; z.on = on; gsap.killTweensOf(z.im);
+    if (reduce) { gsap.set(z.im, { opacity: on ? (kind === 'oil' ? .7 : .95) : 0, clipPath: 'inset(0% 0% 0% 0%)' }); return; }
+    if (on) gsap.fromTo(z.im, { opacity: kind === 'oil' ? .7 : .95, clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'power1.inOut' });
+    else gsap.to(z.im, { opacity: 0, duration: .5, ease: 'power2.in' });
   }
 
   /* ---------- apply quantity ---------- */
@@ -255,7 +231,7 @@
 
   /* preload sprites when the section approaches */
   let preloaded = false;
-  new IntersectionObserver(es => { if (es[0].isIntersecting && !preloaded) { preloaded = true; Object.values(SP).forEach(a => a.forEach(s => { const i = new Image(); i.src = 'builder/t/' + s[0]; })); if (matchMedia('(max-width:820px)').matches) $('#bbase').src = 'builder/base-m.webp'; } }, { rootMargin: '1600px 0px' }).observe(build);
+  new IntersectionObserver(es => { if (es[0].isIntersecting && !preloaded) { preloaded = true; const pre = id => { if (pre[id] || !SP[id]) return; pre[id] = 1; SP[id].forEach(s => ['', 'h'].forEach(x => { const i = new Image(); i.src = 'builder/b/' + s[0] + x + '.webp'; })); }; window.__pre = pre; (matchMedia('(max-width:820px)').matches ? ['pepperoni', 'mozz', 'basil', 'salami', 'mushroom'] : Object.keys(SP)).forEach(pre); groupsEl.addEventListener('pointerdown', e => { const c = e.target.closest('.it'); if (c) pre(c.dataset.id); }, { passive: true }); if (matchMedia('(max-width:820px)').matches) $('#bbase').src = 'builder/base-m.webp'; } }, { rootMargin: '1600px 0px' }).observe(build);
 
   /* ---------- checkout modal (demo) ---------- */
   const modal = $('#modal'), mbox = $('#mbox'), cform = $('#cform'), cdone = $('#cdone');
@@ -340,5 +316,5 @@
   /* ---------- init ---------- */
   gsap.set(scaleEl, { scale: 1 });
   renderUI(); paintTotal(); $('#preset').textContent = presetNote();
-  window.__builder = { state, add: id => setQty(id, (state.sel[id] || 0) + 1), set: setQty, setSize, total, lines, clear: clearAll, preset: applyPreset, ITEMS, PRESETS, open: openModal, pieces: () => layers.children.length, GROUPS };
+  window.__builder = { state, add: id => setQty(id, (state.sel[id] || 0) + 1), set: setQty, setSize, total, lines, clear: clearAll, preset: applyPreset, ITEMS, PRESETS, open: openModal, pieces: () => layers.querySelectorAll('img.core').length, GROUPS };
 })();

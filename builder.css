@@ -9,6 +9,7 @@
 .bpie>.shadowp{position:absolute;inset:-4%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,20,5,.34),rgba(40,20,5,.12) 74%,transparent);transform:translate(2.5%,4%);filter:blur(5px)}
 .bpie>img.bbase{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:50%;user-select:none;-webkit-user-drag:none}
 .bpie .layers{position:absolute;inset:0;pointer-events:none}
+.bpie .layers img.dzl{left:0;top:0;width:100%;height:100%;z-index:60}
 .bpie .layers img{position:absolute;display:block;user-select:none;-webkit-user-drag:none;will-change:transform,opacity}
 .bpie svg.drz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:50;overflow:visible}
 .bpie .tag{position:absolute;left:50%;bottom:-2%;transform:translate(-50%,100%);font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;opacity:.6;white-space:nowrap}
